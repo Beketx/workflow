@@ -1,0 +1,26 @@
+[project]
+name = "workflow-engine"
+version = "0.1.0"
+description = "Event-driven workflow orchestration engine (FastAPI, in-memory broker/workers)"
+requires-python = ">=3.10"
+readme = "README.md"
+authors = [{ name = "Workflow Maintainer" }]
+dependencies = [
+  "fastapi>=0.115",
+  "pydantic>=2.6",
+  "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "httpx>=0.27",
+]
+
+[tool.uv]
+# Enable uv to respect this file for dependency resolution
+package = true
+
+[tool.pytest.ini_options]
+addopts = "-q"
+python_files = ["test_*.py", "*_test.py"]

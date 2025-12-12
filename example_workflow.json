@@ -1,0 +1,57 @@
+{
+  "name": "Customer Data Enrichment Pipeline",
+  "dag": {
+    "nodes": [
+      {
+        "id": "fetch_customer",
+        "handler": "call_external_service",
+        "dependencies": [],
+        "config": {
+          "url": "https://api.example.com/customers/12345",
+          "method": "GET"
+        }
+      },
+      {
+        "id": "fetch_orders",
+        "handler": "call_external_service",
+        "dependencies": ["fetch_customer"],
+        "config": {
+          "url": "https://api.example.com/orders",
+          "method": "GET",
+          "customer_id": "{{ fetch_customer.customer_id }}"
+        }
+      },
+      {
+        "id": "fetch_preferences",
+        "handler": "call_external_service",
+        "dependencies": ["fetch_customer"],
+        "config": {
+          "url": "https://api.example.com/preferences",
+          "method": "GET",
+          "customer_id": "{{ fetch_customer.customer_id }}"
+        }
+      },
+      {
+        "id": "analyze_sentiment",
+        "handler": "llm",
+        "dependencies": ["fetch_orders"],
+        "config": {
+          "prompt": "Analyze the sentiment of customer orders: {{ fetch_orders.data }}"
+        }
+      },
+      {
+        "id": "generate_recommendations",
+        "handler": "llm",
+        "dependencies": ["fetch_preferences", "analyze_sentiment"],
+        "config": {
+          "prompt": "Generate product recommendations based on preferences: {{ fetch_preferences.data }} and sentiment: {{ analyze_sentiment.text }}"
+        }
+      },
+      {
+        "id": "aggregate_results",
+        "handler": "output",
+        "dependencies": ["fetch_customer", "fetch_orders", "fetch_preferences", "analyze_sentiment", "generate_recommendations"]
+      }
+    ]
+  }
+}

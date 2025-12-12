@@ -1,0 +1,168 @@
+{
+  "scenario_a_linear": {
+    "name": "Linear Workflow (A → B → C)",
+    "description": "Tests sequential execution with data passing",
+    "dag": {
+      "nodes": [
+        {
+          "id": "A",
+          "handler": "input",
+          "dependencies": [],
+          "config": {"value": 100}
+        },
+        {
+          "id": "B",
+          "handler": "call_external_service",
+          "dependencies": ["A"],
+          "config": {
+            "url": "https://api.example.com/process",
+            "input_value": "{{ A.value }}"
+          }
+        },
+        {
+          "id": "C",
+          "handler": "llm",
+          "dependencies": ["B"],
+          "config": {
+            "prompt": "Process result: {{ B.data }}"
+          }
+        }
+      ]
+    }
+  },
+
+  "scenario_b_fan_out_fan_in": {
+    "name": "Fan-Out/Fan-In (A → [B, C] → D)",
+    "description": "Tests parallel execution and result aggregation",
+    "dag": {
+      "nodes": [
+        {
+          "id": "A",
+          "handler": "input",
+          "dependencies": [],
+          "config": {"seed": 42}
+        },
+        {
+          "id": "B",
+          "handler": "call_external_service",
+          "dependencies": ["A"],
+          "config": {
+            "url": "https://api.example.com/service1",
+            "seed": "{{ A.seed }}"
+          }
+        },
+        {
+          "id": "C",
+          "handler": "call_external_service",
+          "dependencies": ["A"],
+          "config": {
+            "url": "https://api.example.com/service2",
+            "seed": "{{ A.seed }}"
+          }
+        },
+        {
+          "id": "D",
+          "handler": "output",
+          "dependencies": ["B", "C"]
+        }
+      ]
+    }
+  },
+
+  "scenario_c_race_condition": {
+    "name": "Race Condition Test (A → [B, C, E] → D)",
+    "description": "Tests that D triggers exactly once when B, C, E complete simultaneously",
+    "dag": {
+      "nodes": [
+        {
+          "id": "A",
+          "handler": "input",
+          "dependencies": [],
+          "config": {"value": 1}
+        },
+        {
+          "id": "B",
+          "handler": "call_external_service",
+          "dependencies": ["A"],
+          "config": {"url": "https://api.example.com/b"}
+        },
+        {
+          "id": "C",
+          "handler": "call_external_service",
+          "dependencies": ["A"],
+          "config": {"url": "https://api.example.com/c"}
+        },
+        {
+          "id": "E",
+          "handler": "call_external_service",
+          "dependencies": ["A"],
+          "config": {"url": "https://api.example.com/e"}
+        },
+        {
+          "id": "D",
+          "handler": "output",
+          "dependencies": ["B", "C", "E"],
+          "config": {
+            "note": "This node should be triggered EXACTLY ONCE"
+          }
+        }
+      ]
+    }
+  },
+
+  "scenario_complex_dag": {
+    "name": "Complex DAG with Multiple Paths",
+    "description": "Tests complex dependency graph with multiple fan-out/fan-in patterns",
+    "dag": {
+      "nodes": [
+        {
+          "id": "start",
+          "handler": "input",
+          "dependencies": [],
+          "config": {"initial_data": "start"}
+        },
+        {
+          "id": "branch1_step1",
+          "handler": "call_external_service",
+          "dependencies": ["start"],
+          "config": {"url": "https://api.example.com/branch1/step1"}
+        },
+        {
+          "id": "branch1_step2",
+          "handler": "llm",
+          "dependencies": ["branch1_step1"],
+          "config": {"prompt": "Process: {{ branch1_step1.data }}"}
+        },
+        {
+          "id": "branch2_step1",
+          "handler": "call_external_service",
+          "dependencies": ["start"],
+          "config": {"url": "https://api.example.com/branch2/step1"}
+        },
+        {
+          "id": "branch2_step2",
+          "handler": "call_external_service",
+          "dependencies": ["branch2_step1"],
+          "config": {"url": "https://api.example.com/branch2/step2"}
+        },
+        {
+          "id": "branch3",
+          "handler": "llm",
+          "dependencies": ["start"],
+          "config": {"prompt": "Independent branch"}
+        },
+        {
+          "id": "merge_point",
+          "handler": "output",
+          "dependencies": ["branch1_step2", "branch2_step2", "branch3"]
+        },
+        {
+          "id": "final_processing",
+          "handler": "llm",
+          "dependencies": ["merge_point"],
+          "config": {"prompt": "Final analysis"}
+        }
+      ]
+    }
+  }
+}
